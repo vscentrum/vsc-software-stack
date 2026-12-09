@@ -1,0 +1,41 @@
+Fix the CP2K CMake build with shared LIBXSMM libraries and correct
+dependency discovery in the exported CMake package.
+
+Explicitly link the main LIBXSMM library, correct the capitalization
+of the Libxc package name and remove the invalid include directory
+generated when CP2K_LIBXSMM_PREFIX is undefined.
+
+Author: Pavel Tomanek (Inuits/UGent) with help from ChatGPT6
+
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -1558,6 +1558,7 @@
+   cp2k_linalg_libs
+   INTERFACE cp2k::LAPACK::lapack
+             $<$<BOOL:${CP2K_USE_LIBXSMM}>:cp2k::LibXSMM::libxsmmf>
+             $<$<BOOL:${CP2K_USE_LIBXSMM}>:cp2k::LibXSMM::libxsmmext>
++            $<$<BOOL:${CP2K_USE_LIBXSMM}>:cp2k::LibXSMM::libxsmm>
+             cp2k::BLAS::blas
+             $<$<BOOL:${CP2K_USE_CUDA}>:cp2k_cuda_libs>
+--- a/cmake/cp2kConfig.cmake.in
++++ b/cmake/cp2kConfig.cmake.in
+@@ -55,7 +55,7 @@
+   endif()
+
+   if(@CP2K_USE_LIBXC@)
+-    find_dependency(LibXC 7 REQUIRED CONFIG)
++    find_dependency(Libxc 7 REQUIRED CONFIG)
+   endif()
+
+   if(@CP2K_USE_COSMA@)
+--- a/cmake/modules/FindLibXSMM.cmake
++++ b/cmake/modules/FindLibXSMM.cmake
+@@ -64,7 +64,7 @@
+     if(CP2K_LIBXSMM_INCLUDE_DIRS)
+       set_target_properties(
+         cp2k::LibXSMM::${__lib}
+         PROPERTIES INTERFACE_INCLUDE_DIRECTORIES
+-                   "${CP2K_LIBXSMM_INCLUDE_DIRS};${CP2K_LIBXSMM_PREFIX}/include"
++                   "${CP2K_LIBXSMM_INCLUDE_DIRS}"
+       )
+     endif()

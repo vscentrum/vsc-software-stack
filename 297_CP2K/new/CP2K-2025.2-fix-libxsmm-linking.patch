@@ -1,0 +1,15 @@
+Fix missing explicit linkage against the main LIBXSMM library when
+building CP2K with CMake and shared LIBXSMM libraries.
+
+Author: Pavel Tomanek (Inuits/UGent) with help from ChatGPT6
+
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -1558,6 +1558,7 @@
+   cp2k_linalg_libs
+   INTERFACE cp2k::LAPACK::lapack
+             $<$<BOOL:${CP2K_USE_LIBXSMM}>:cp2k::LibXSMM::libxsmmf>
+             $<$<BOOL:${CP2K_USE_LIBXSMM}>:cp2k::LibXSMM::libxsmmext>
++            $<$<BOOL:${CP2K_USE_LIBXSMM}>:cp2k::LibXSMM::libxsmm>
+             cp2k::BLAS::blas
+             $<$<BOOL:${CP2K_USE_CUDA}>:cp2k_cuda_libs>
