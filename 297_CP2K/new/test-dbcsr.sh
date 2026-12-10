@@ -2,8 +2,8 @@
 
 set -euo pipefail
 
-module load DBCSR/2.8.0-foss-2025a
-module load CMake/3.31.3-GCCcore-14.2.0
+# module load DBCSR/2.8.0-foss-2025a
+# module load CMake/3.31.3-GCCcore-14.2.0
 
 echo "=== DBCSR installation ==="
 echo "EBROOTDBCSR: $EBROOTDBCSR"

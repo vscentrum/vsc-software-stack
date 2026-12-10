@@ -250,9 +250,6 @@ echo "PASS: External application using libcp2k"
 echo
 echo "=== 8. External CMake project ==="
 
-module load CMake/3.31.3-GCCcore-14.2.0
-module load pkgconf/2.3.0-GCCcore-14.2.0
-
 pkg-config --modversion libcp2k
 pkg-config --cflags --libs libcp2k
 
@@ -276,11 +273,9 @@ cmake -S . -B build \
 
 cmake --build build --parallel 2
 
-rm -f H2-api.out
+mpiexec -n 2 --bind-to none ./build/test_cmake > H2-cmake.out 2>&1
 
-mpiexec -n 2 --bind-to none ./build/test_cmake
-
-check_energy H2-api.out
+check_energy H2-cmake.out
 
 echo "PASS: External CMake project"
 

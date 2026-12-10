@@ -19,7 +19,7 @@ patches = ['CP2K-2025.2-fix-CMake-build-and-export.patch']
 checksums = [
     {'cp2k-2025.2.tar.bz2': 'c8392a4e123304644ec8d241443796277c6ed7ae977452317e779f3c387c2e19'},
     {'CP2K-2025.2-fix-CMake-build-and-export.patch':
-     '56d196b989baa1f2737b72104fa38da647bb7ce22ea9cae103d1e87b83f47f65'},
+     '781527a9028883f6995c70043ee60fdc982f457462e30e8c069dc776e85e2977'},
 ]
 
 builddependencies = [
@@ -40,13 +40,6 @@ dependencies = [
     ('PLUMED', '2.9.4'),
     ('SIRIUS', '7.8.0'),
 ]
-
-if ARCH == 'x86_64':
-    # LIBXSMM is not supported on ARM with GCC 12.2.0 and 12.3.0
-    # see https://www.cp2k.org/dev:compiler_support
-    dependencies += [
-        ('libxsmm', '1.17'),
-    ]
 
 separate_build_dir = True
 
@@ -69,9 +62,9 @@ configopts += '-DCP2K_USE_PLUMED=ON '
 configopts += '-DCP2K_USE_SIRIUS=ON '
 
 if ARCH == 'x86_64':
+    # LIBXSMM 1.17 targets x86 architectures.
+    dependencies += [('libxsmm', '1.17')]
     configopts += '-DCP2K_USE_LIBXSMM=ON '
-else:
-    configopts += '-DCP2K_USE_LIBXSMM=OFF '
 
 # Build the shared library and preserve the existing data directory layout.
 configopts += '-DBUILD_SHARED_LIBS=ON '
@@ -87,9 +80,7 @@ testopts = '--mpiranks 2 --ompthreads 2 --maxtasks %(parallel)s '
 testopts += '--timeout 400 --workbasedir %(builddir)s '
 testopts += '"$PWD/bin" psmp'
 
-postinstallcmds = [
-    'cp -a %(start_dir)s/tests %(installdir)s/',
-]
+postinstallcmds = ['cp -a %(start_dir)s/tests %(installdir)s/']
 
 offline = True
 
@@ -98,6 +89,10 @@ sanity_check_paths = {
         'bin/cp2k.psmp',
         'lib/libcp2k.%s' % SHLIB_EXT,
         'include/cp2k/libcp2k.h',
+        'lib/cmake/cp2k/cp2kConfig.cmake',
+        'lib/cmake/cp2k/cp2kConfigVersion.cmake',
+        'lib/cmake/cp2k/cp2kTargets.cmake',
+        'lib/pkgconfig/libcp2k.pc',
     ],
     'dirs': ['data', 'tests'],
 }

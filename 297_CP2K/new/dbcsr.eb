@@ -1,5 +1,3 @@
-easyblock = 'CMakeMake'
-
 name = 'DBCSR'
 version = '2.8.0'
 
@@ -20,6 +18,8 @@ builddependencies = [
 ]
 
 separate_build_dir = True
+
+offline = True
 
 # Use CMake's BLAS/LAPACK detection modules, which support FlexiBLAS
 preconfigopts = 'rm %(start_dir)s/cmake/Find{BLAS,LAPACK}.cmake && '

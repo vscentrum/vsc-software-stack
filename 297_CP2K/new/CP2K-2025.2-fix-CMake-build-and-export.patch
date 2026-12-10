@@ -1,22 +1,39 @@
-Fix the CP2K CMake build with shared LIBXSMM libraries and correct
-dependency discovery in the exported CMake package.
+Fix CMake build and exported targets in CP2K:
 
-Explicitly link the main LIBXSMM library, correct the capitalization
-of the Libxc package name and remove the invalid include directory
-generated when CP2K_LIBXSMM_PREFIX is undefined.
+- Explicitly link against the main LIBXSMM library.
+- Use the correct case when finding the Libxc CMake package.
+- Avoid invalid LIBXSMM include paths when pkg-config is unavailable.
+- Correctly export CUDA and HIP interface library dependencies.
 
 Author: Pavel Tomanek (Inuits/UGent) with help from ChatGPT6
 
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
-@@ -1558,6 +1558,7 @@
+@@ -1556,15 +1556,22 @@
++set(cp2k_accel_libs)
++if(CP2K_USE_CUDA)
++  list(APPEND cp2k_accel_libs cp2k_cuda_libs)
++endif()
++if(CP2K_USE_HIP)
++  list(APPEND cp2k_accel_libs cp2k_hip_libs)
++endif()
+ add_library(cp2k_linalg_libs INTERFACE)
+ target_link_libraries(
    cp2k_linalg_libs
    INTERFACE cp2k::LAPACK::lapack
              $<$<BOOL:${CP2K_USE_LIBXSMM}>:cp2k::LibXSMM::libxsmmf>
              $<$<BOOL:${CP2K_USE_LIBXSMM}>:cp2k::LibXSMM::libxsmmext>
 +            $<$<BOOL:${CP2K_USE_LIBXSMM}>:cp2k::LibXSMM::libxsmm>
              cp2k::BLAS::blas
-             $<$<BOOL:${CP2K_USE_CUDA}>:cp2k_cuda_libs>
+-            $<$<BOOL:${CP2K_USE_CUDA}>:cp2k_cuda_libs>
+-            $<$<BOOL:${CP2K_USE_HIP}>:cp2k_hip_libs>
++            ${cp2k_accel_libs}
+             $<$<BOOL:${CP2K_USE_MPI}>:MPI::MPI_Fortran>
+             $<$<BOOL:${CP2K_USE_MPI}>:MPI::MPI_C>
+             $<$<BOOL:${CP2K_USE_MPI}>:MPI::MPI_CXX>
+             OpenMP::OpenMP_Fortran
+             OpenMP::OpenMP_C
+             OpenMP::OpenMP_CXX)
 --- a/cmake/cp2kConfig.cmake.in
 +++ b/cmake/cp2kConfig.cmake.in
 @@ -55,7 +55,7 @@
