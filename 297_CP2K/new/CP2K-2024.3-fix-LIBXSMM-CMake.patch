@@ -1,0 +1,27 @@
+Fix LIBXSMM detection and linking in the CMake build:
+
+- Explicitly link against the main LIBXSMM library.
+- Avoid invalid LIBXSMM include paths when pkg-config is unavailable.
+
+Author: Pavel Tomanek (Inuits/UGent) with help from ChatGPT6
+
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -1452,6 +1452,7 @@
+   INTERFACE cp2k::LAPACK::lapack
+             $<$<BOOL:${CP2K_USE_LIBXSMM}>:cp2k::LibXSMM::libxsmmf>
+             $<$<BOOL:${CP2K_USE_LIBXSMM}>:cp2k::LibXSMM::libxsmmext>
++            $<$<BOOL:${CP2K_USE_LIBXSMM}>:cp2k::LibXSMM::libxsmm>
+             cp2k::BLAS::blas
+             $<$<BOOL:${CP2K_USE_CUDA}>:cp2k_cuda_libs>
+             $<$<BOOL:${CP2K_USE_HIP}>:cp2k_hip_libs>
+--- a/cmake/modules/FindLibXSMM.cmake
++++ b/cmake/modules/FindLibXSMM.cmake
+@@ -65,6 +65,6 @@
+       set_target_properties(
+         cp2k::LibXSMM::${__lib}
+         PROPERTIES INTERFACE_INCLUDE_DIRECTORIES
+-                   "${CP2K_LIBXSMM_INCLUDE_DIRS};${CP2K_LIBXSMM_PREFIX}/include"
++                   "${CP2K_LIBXSMM_INCLUDE_DIRS}"
+       )
+     endif()

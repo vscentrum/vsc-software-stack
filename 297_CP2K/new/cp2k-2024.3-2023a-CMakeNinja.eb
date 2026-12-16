@@ -1,0 +1,91 @@
+easyblock = 'CMakeNinja'
+
+name = 'CP2K'
+version = '2024.3'
+versionsuffix = '-CMakeNinja'
+
+homepage = 'https://www.cp2k.org/'
+description = """CP2K is a freely available (GPL) program, written in Fortran 95, to perform atomistic and molecular
+ simulations of solid state, liquid, molecular and biological systems. It provides a general framework for different
+ methods such as e.g. density functional theory (DFT) using a mixed Gaussian and plane waves approach (GPW), and
+ classical pair and many-body potentials. """
+
+toolchain = {'name': 'foss', 'version': '2023a'}
+toolchainopts = {'pic': True, 'openmp': True, 'usempi': True}
+
+source_urls = ['https://github.com/%(namelower)s/%(namelower)s/releases/download/v%(version)s']
+sources = [SOURCELOWER_TAR_BZ2]
+patches = ['CP2K-2024.3-fix-LIBXSMM-CMake.patch']
+checksums = [
+    {'cp2k-2024.3.tar.bz2': 'a6eeee773b6b1fb417def576e4049a89a08a0ed5feffcd7f0b33c7d7b48f19ba'},
+    {'CP2K-2024.3-fix-LIBXSMM-CMake.patch': '30195500bd00df09f1244f204b08b264c2d56df200a021c635d3df0992abc3a3'},
+]
+
+builddependencies = [
+    ('CMake', '3.26.3'),
+    ('Ninja', '1.11.1'),
+    ('pkgconf', '1.9.5'),
+    ('Python', '3.11.3'),
+    ('flex', '2.6.4'),
+    ('Bison', '3.8.2'),
+]
+dependencies = [
+    ('DBCSR', '2.8.0'),
+    ('Libint', '2.7.2', '-lmax-6-cp2k'),
+    ('libxc', '6.2.2'),
+    ('libvori', '220621'),
+    ('FFTW', '3.3.10'),
+    ('PLUMED', '2.9.0'),
+]
+
+separate_build_dir = True
+
+configopts = '-DCP2K_BUILD_OPTIONS=CUSTOM '
+configopts += '-DCP2K_USE_MPI=ON -DCP2K_USE_ACCEL=NONE '
+configopts += '-DCP2K_BLAS_VENDOR=FlexiBLAS -DCP2K_SCALAPACK_VENDOR=GENERIC '
+configopts += '-DDBCSR_DIR=$EBROOTDBCSR/lib/cmake/dbcsr '
+configopts += '-DCP2K_USE_LIBINT2=ON '
+configopts += '-DCP2K_USE_LIBXC=ON '
+configopts += '-DCP2K_USE_VORI=ON '
+configopts += '-DCP2K_USE_FFTW3=ON '
+configopts += '-DCP2K_USE_PLUMED=ON '
+
+if ARCH == 'x86_64':
+    dependencies += [('libxsmm', '1.17')]
+    configopts += '-DCP2K_USE_LIBXSMM=ON '
+
+build_shared_libs = True
+
+configopts += '-DCP2K_ENABLE_REGTESTS=ON '
+configopts += '-DCP2K_DATA_DIR=%(installdir)s/data '
+
+pretestopts = 'CP2K_DATA_DIR=%(start_dir)s/data OPENBLAS_NUM_THREADS=1 '
+
+test_cmd = 'python -u %(start_dir)s/tests/do_regtest.py'
+runtest = True
+testopts = '--mpiranks 2 --ompthreads 2 --maxtasks %(parallel)s '
+testopts += '--timeout 400 --workbasedir %(builddir)s '
+testopts += 'local psmp'
+
+postinstallcmds = ['cp -a %(start_dir)s/tests %(installdir)s/']
+
+offline = True
+
+sanity_check_paths = {
+    'files': [
+        'bin/cp2k.psmp',
+        'lib/libcp2k.%s' % SHLIB_EXT,
+        'include/cp2k/libcp2k.h',
+        'lib/cmake/cp2k/cp2kConfig.cmake',
+        'lib/cmake/cp2k/cp2kConfigVersion.cmake',
+        'lib/cmake/cp2k/cp2kTargets.cmake',
+        'lib/pkgconfig/libcp2k.pc',
+    ],
+    'dirs': ['data', 'tests'],
+}
+
+sanity_check_commands = ['cp2k.psmp --version']
+
+modextravars = {'CP2K_DATA_DIR': '%(installdir)s/data'}
+
+moduleclass = 'chem'
